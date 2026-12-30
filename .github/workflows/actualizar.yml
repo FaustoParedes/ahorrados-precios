@@ -1,8 +1,10 @@
 name: Actualizar precios
 on:
-  schedule: # de lunes a viernes, a las 18:23 y a las 20:47 de Argentina. La segunda es por si GitHub se saltea la primera.
+  schedule: # de lunes a viernes, a las 18:23, 19:37, 20:47 y 22:11 de Argentina. GitHub a veces se saltea o atrasa alguna; si los precios ya están, las demás no cambian nada.
     - cron: '23 21 * * 1-5'
+    - cron: '37 22 * * 1-5'
     - cron: '47 23 * * 1-5'
+    - cron: '11 1 * * 2-6'
   workflow_dispatch:
   push:
     branches: [main]
