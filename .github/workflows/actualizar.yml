@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: [precios.json, huella.json]
+    paths-ignore: [precios.json, huella.json, inflacion.json]
 concurrency: precios
 permissions:
   contents: write
@@ -22,12 +22,18 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 24 }
       - run: node --test
+      # Si el INDEC no responde, los precios se publican igual y queda la inflación que había.
+      - id: inflacion
+        run: node inflacion.mjs
+        continue-on-error: true
       - run: node actualizar.mjs
       # Se reemplaza el cierre anterior en vez de sumar otro: así queda publicado solo lo último y no un historial.
       - run: |
-          git add precios.json huella.json 2>/dev/null || exit 0
+          git add precios.json huella.json inflacion.json 2>/dev/null || exit 0
           git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if [ "$(git log -1 --format=%s)" = 'Precios al cierre' ]; then git commit --amend --reset-author -qm 'Precios al cierre'; else git commit -qm 'Precios al cierre'; fi
           git push --force-with-lease origin HEAD:main
+      - if: steps.inflacion.outcome == 'failure'
+        run: exit 1

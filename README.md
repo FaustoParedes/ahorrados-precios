@@ -6,3 +6,8 @@ Una tarea los busca en [data912](https://data912.com) de lunes a viernes despué
 Son datos de referencia, sin garantía. Acá no hay datos de usuarios.
 
 Cada precio va por unidad: `[tipo, moneda, nombre, último, su fecha, anterior, su fecha]`.
+
+## Inflación
+
+`inflacion.json` tiene el índice de precios al consumidor nacional, nivel general, mes por mes (base diciembre de 2016 = 100).
+Fuente: [INDEC](https://www.indec.gob.ar), con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). La misma tarea lo busca con cada actualización.
