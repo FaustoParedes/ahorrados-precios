@@ -4,7 +4,9 @@ import { nombres } from './nombres.mjs'
 
 export const PANELES = { arg_stocks: 'accion', arg_cedears: 'cedear', arg_bonds: 'bono', arg_corp: 'on', arg_notes: 'letra' }
 const CADA_100 = ['bono', 'on', 'letra'] // cotizan cada 100 unidades
-const UN_ANIO = 366 * 86_400_000
+const DIA = 86_400_000
+
+const sirve = ({ symbol, c, v }) => typeof symbol === 'string' && /^[A-Z0-9.]{1,12}$/.test(symbol) && typeof c === 'number' && c > 0 && c <= 1e10 && typeof v === 'number' && v > 0
 
 // Las versiones en dólares terminan en D, y las que se cobran afuera en C. Estas no se llaman igual que la de pesos.
 const EXCEPCIONES = { ALA: 'ALAB', BBDC: 'BBDC3', GOGL: 'GOOGL', NAT3: 'NATU3', PETR: 'PETR3', VAL3: 'VALE3', TECO: 'TECO2', TGN4: 'TGNO4', TGSU: 'TGSU2' }
@@ -14,6 +16,8 @@ export function variante(codigo, precio, tipo, precios) {
   const [, raiz, letra] = /^(.+?)\.?([CD])$/.exec(codigo) ?? []
   if (!raiz) return { moneda: 'ARS' }
   const base = Object.hasOwn(EXCEPCIONES, raiz) ? EXCEPCIONES[raiz] : raiz
+  // Sin la de pesos para comparar, solo se acepta si se sabe qué es
+  if (!CADA_100.includes(tipo) && !precios.has(base)) return Object.hasOwn(nombres, codigo) ? { moneda: 'ARS' } : null
   const esDolar = CADA_100.includes(tipo) ? precio < 1000 : precio < precios.get(base) / 20
   return !esDolar ? { moneda: 'ARS' } : letra === 'D' ? { moneda: 'USD', base } : null // la C es la misma inversión que la D
 }
@@ -22,16 +26,21 @@ export function variante(codigo, precio, tipo, precios) {
 export function juntar(antes, consulta, fecha) {
   const precios = {}
   // Lo que hoy no vino conserva su último precio, con su fecha, hasta un año.
-  for (const [codigo, p] of Object.entries(antes)) if (Date.parse(fecha) - Date.parse(p[4]) < UN_ANIO) precios[codigo] = p
+  for (const [codigo, p] of Object.entries(antes)) if (Date.parse(fecha) - Date.parse(p[4]) < 366 * DIA) precios[codigo] = p
   for (const [panel, tipo] of Object.entries(PANELES)) {
     const enPanel = new Map(consulta[panel].map((f) => [f.symbol, f.c]))
     for (const { symbol: codigo, c, v } of consulta[panel]) {
       // Sin operaciones no hubo cierre: el precio que viene es de otro día.
-      if (typeof codigo !== 'string' || !/^[A-Z0-9.]{1,12}$/.test(codigo) || !Number.isFinite(c) || c <= 0 || !(v > 0)) continue
+      if (!sirve({ symbol: codigo, c, v })) continue
       const es = variante(codigo, c, tipo, enPanel)
       if (!es) continue
       const precio = Number((CADA_100.includes(tipo) ? c / 100 : c).toPrecision(12))
       const [, , , ultimo, dia, anterior, diaAnterior] = Object.hasOwn(precios, codigo) ? precios[codigo] : []
+      // Un salto así suele ser un error. Si es de verdad, como cuando una acción se divide, se acepta a los cinco días.
+      if (dia && (precio > ultimo * 4 || precio < ultimo / 4) && Date.parse(fecha) - Date.parse(dia) < 5 * DIA) {
+        console.log(`Salteado ${codigo}: de ${ultimo} a ${precio}`)
+        continue
+      }
       // Si se corre dos veces el mismo día, se corrige el último sin perder el anterior.
       const previo = dia === fecha ? [anterior, diaAnterior] : [ultimo, dia]
       const nombre = Object.hasOwn(nombres, es.base ?? codigo) ? nombres[es.base ?? codigo] : ''
@@ -47,7 +56,7 @@ export function hayCierreNuevo(huellaAntes, huella) {
   const iguales = codigos.filter((c) => huellaAntes[c] === huella[c]).length
   return codigos.length > 0 && iguales / codigos.length < 0.9
 }
-export const huellaDe = (consulta) => Object.fromEntries(Object.values(consulta).flat().filter((f) => f.v > 0).map((f) => [f.symbol, `${f.c} ${f.v}`]))
+export const huellaDe = (consulta) => Object.fromEntries(Object.values(consulta).flat().filter(sirve).map((f) => [f.symbol, `${f.c} ${f.v}`]))
 
 // El mercado cierra a las 17. Antes no hay cierre, y después de la medianoche se anotaría en otro día.
 export function diaDeCierre(ahora) {

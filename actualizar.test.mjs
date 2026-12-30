@@ -25,12 +25,21 @@ test('distingue pesos de dólares', () => {
   assert.equal(de('AAPLC', 16.97), null)
   assert.equal(de('BAC', 8), null, 'es Boeing, no Bank of America')
   assert.deepEqual(de('AL30D', 53.62, 'bono'), { moneda: 'USD', base: 'AL30' })
+  assert.equal(variante('AAPLD', 17.9, 'cedear', new Map()), null, 'sin la de pesos no se sabe')
+  assert.equal(variante('AMD', 40000, 'cedear', new Map()).moneda, 'ARS')
   assert.equal(de('PBM27', 101.25, 'bono').moneda, 'ARS')
 })
 
 test('lo que venga roto no entra', () => {
-  const malas = [f('AAPL', null), f('AAPL', 'x'), f('AAPL', -1), f('<b>', 5), f(null, 5), f('__proto__', 5), f('AAPL', 5, 0)]
+  const malas = [f('AAPL', null), f('AAPL', 'x'), f('AAPL', 1e300), f('AAPL', -1), f('<b>', 5), f(null, 5), f('__proto__', 5), f('AAPL', 5, 0)]
   assert.deepEqual(juntar({}, consulta({ arg_cedears: malas }), '2026-12-29'), {})
+})
+
+test('un salto enorme se deja pasar recién a los cinco días', () => {
+  const antes = juntar({}, consulta({ arg_cedears: [f('AAPL', 20000)] }), '2026-12-21')
+  const dividida = consulta({ arg_cedears: [f('AAPL', 2000)] })
+  assert.equal(juntar(antes, dividida, '2026-12-22').AAPL[3], 20000)
+  assert.equal(juntar(antes, dividida, '2026-12-28').AAPL[3], 2000)
 })
 
 test('un feriado no repite el cierre anterior', () => {
