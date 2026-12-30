@@ -1,0 +1,8 @@
+# Precios de Ahorrados
+
+Los dos últimos cierres de acciones, CEDEARs, bonos, letras y obligaciones negociables de Argentina, en `precios.json`.
+Una tarea los busca en [data912](https://data912.com) de lunes a viernes después del cierre y los lee la app Ahorrados.
+
+Son datos de referencia, sin garantía. Acá no hay datos de usuarios.
+
+Cada precio va por unidad: `[tipo, moneda, nombre, último, su fecha, anterior, su fecha]`.

@@ -1,0 +1,31 @@
+name: Actualizar precios
+on:
+  schedule: # de lunes a viernes, a las 18:23 y a las 20:47 de Argentina. La segunda es por si GitHub se saltea la primera.
+    - cron: '23 21 * * 1-5'
+    - cron: '47 23 * * 1-5'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: [precios.json, huella.json]
+concurrency: precios
+permissions:
+  contents: write
+jobs:
+  actualizar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 24 }
+      - run: node --test
+      - run: node actualizar.mjs
+      # Se reemplaza el cierre anterior en vez de sumar otro: así queda publicado solo lo último y no un historial.
+      - run: |
+          git add precios.json huella.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ "$(git log -1 --format=%s)" = 'Precios al cierre' ]; then git commit --amend --reset-author -qm 'Precios al cierre'; else git commit -qm 'Precios al cierre'; fi
+          git push --force-with-lease origin HEAD:main
