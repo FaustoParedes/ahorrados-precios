@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { leer } from './inflacion.mjs'
+import { atrasado, leer } from './inflacion.mjs'
 
 const meses = Array.from({ length: 119 }, (_, i) => new Date(Date.UTC(2016, 11 + i)).toISOString().slice(0, 7).replace('-', ''))
 const csv = (cambio = (f) => f) => ['Codigo;Descripcion;Clasificador;Periodo;Indice_IPC;v_m_IPC;v_i_a_IPC;Region',
@@ -19,6 +19,12 @@ test('si algo no cierra, falla y queda el dato anterior', () => {
   assert.throws(() => leer(csv(en('202005', () => ''))), /viene 2020-06/)
   assert.throws(() => leer(csv(en('202610', (f) => f.replace('218,5', '2185')))), /2026-10/)
   assert.throws(() => leer(csv(en('202610', (f) => f.replace('218,5', 'NA')))), /NaN/)
-  assert.throws(() => leer(csv(), { '2026-09': 300 }), /era 300/)
+  assert.throws(() => leer(csv(), { '2026-09': 300, '2026-10': 218.5 }), /era 300/)
+  assert.equal(leer(csv(), { '2026-09': 217.5, '2026-10': 280 })['2026-10'], 218.5, 'el último se puede corregir')
   assert.throws(() => leer(csv(), { '2026-11': 219.5 }), /2026-11/, 'un archivo más viejo')
+})
+
+test('avisa recién cuando el dato está viejo', () => {
+  assert.equal(atrasado('2026-10', new Date('2026-12-31T12:00Z')), false)
+  assert.equal(atrasado('2026-10', new Date('2027-01-01T12:00Z')), true)
 })

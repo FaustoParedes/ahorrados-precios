@@ -17,19 +17,30 @@ export function leer(csv, antes = {}) {
     const [mesAnterior, anterior] = pares[i - 1] ?? []
     if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes) || !(valor > 0)) throw new Error(`${mes}: ${valor}`)
     if (anterior && mes !== siguiente(mesAnterior)) throw new Error(`Después de ${mesAnterior} viene ${mes}`)
-    if (anterior && (valor > anterior * 2 || valor < anterior / 2)) throw new Error(`${mes}: de ${anterior} a ${valor}`)
+    if (anterior && (valor > anterior * 1.5 || valor < anterior / 1.5)) throw new Error(`${mes}: de ${anterior} a ${valor}`)
   })
   const indices = Object.fromEntries(pares)
-  // El INDEC no corrige los meses ya publicados.
-  for (const [mes, valor] of Object.entries(antes)) if (!(Math.abs(indices[mes] / valor - 1) < 0.001)) throw new Error(`${mes} era ${valor} y ahora es ${indices[mes]}`)
+  // El INDEC no cambia los meses viejos. El último sí se puede corregir, por si salió con un error.
+  const ultimo = Object.keys(antes).at(-1)
+  for (const [mes, valor] of Object.entries(antes)) if (!(Math.abs(indices[mes] / valor - 1) < (mes === ultimo ? 1 : 0.001))) throw new Error(`${mes} era ${valor} y ahora es ${indices[mes]}`)
   return indices
 }
 
+// Con dos meses de atraso ya tendría que haber salido uno nuevo.
+export const atrasado = (ultimo, ahora) => siguiente(siguiente(siguiente(ultimo))) <= ahora.toISOString().slice(0, 7)
+
 if (process.argv[1]?.endsWith('inflacion.mjs')) {
   const antes = existsSync('inflacion.json') ? JSON.parse(readFileSync('inflacion.json', 'utf8')).indices : {}
-  const r = await fetch(DIRECCION, { signal: AbortSignal.timeout(60_000) })
-  if (!r.ok) throw new Error(`El INDEC respondió ${r.status}`)
-  const indices = leer(await r.text(), antes)
+  let indices
+  try {
+    const r = await fetch(DIRECCION, { signal: AbortSignal.timeout(60_000) })
+    if (!r.ok) throw new Error(`El INDEC respondió ${r.status}`)
+    indices = leer(await r.text(), antes)
+  } catch (e) {
+    // Una falla suelta solo queda anotada. Si el dato ya está viejo, la tarea falla y GitHub manda un correo.
+    console.log(`::warning::Inflación sin actualizar: ${e.message}`)
+    process.exit(atrasado(Object.keys(antes).at(-1) ?? '2016-12', new Date()) ? 1 : 0)
+  }
   writeFileSync('inflacion.json', JSON.stringify({ fuente: 'INDEC, IPC nacional, nivel general, base diciembre de 2016', indices }).replaceAll(',"2', ',\n"2') + '\n')
   console.log(`Inflación hasta ${Object.keys(indices).at(-1)}`)
 }
