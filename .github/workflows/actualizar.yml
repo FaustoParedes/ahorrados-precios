@@ -5,10 +5,13 @@ on:
     - cron: '37 22 * * 1-5'
     - cron: '47 23 * * 1-5'
     - cron: '11 1 * * 2-6'
+    # Las cripto cierran todos los días a las 21. Da igual a qué hora corra: el cierre trae su fecha.
+    - cron: '17 0 * * *'
+    - cron: '29 10 * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: [precios.json, huella.json, inflacion.json]
+    paths-ignore: [precios.json, huella.json, inflacion.json, cripto.json]
 concurrency: precios
 permissions:
   contents: write
@@ -26,14 +29,18 @@ jobs:
       - id: inflacion
         run: node inflacion.mjs
         continue-on-error: true
+      - id: cripto
+        run: node cripto.mjs
+        timeout-minutes: 2 # para que no deje sin tiempo a lo que sigue
+        continue-on-error: true
       - run: node actualizar.mjs
       # Se reemplaza el cierre anterior en vez de sumar otro: así queda publicado solo lo último y no un historial.
       - run: |
-          git add precios.json huella.json inflacion.json 2>/dev/null || exit 0
+          git add *.json
           git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if [ "$(git log -1 --format=%s)" = 'Precios al cierre' ]; then git commit --amend --reset-author -qm 'Precios al cierre'; else git commit -qm 'Precios al cierre'; fi
           git push --force-with-lease origin HEAD:main
-      - if: steps.inflacion.outcome == 'failure'
+      - if: steps.inflacion.outcome == 'failure' || steps.cripto.outcome == 'failure'
         run: exit 1

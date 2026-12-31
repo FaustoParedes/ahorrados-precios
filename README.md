@@ -7,6 +7,11 @@ Son datos de referencia, sin garantía. Acá no hay datos de usuarios.
 
 Cada precio va por unidad: `[tipo, moneda, nombre, último, su fecha, anterior, su fecha]`.
 
+## Cripto
+
+`cripto.json` tiene los dos últimos cierres diarios de las criptomonedas más usadas, con la misma forma y el código seguido de la moneda (`BTC.USD`, `BTC.ARS`).
+Salen de los [datos públicos de Binance](https://developers.binance.com/docs/binance-spot-api-docs/faqs/market_data_only). El precio en dólares es en USDT, y el de pesos usa el par USDT/ARS del mismo día.
+
 ## Inflación
 
 `inflacion.json` tiene el índice de precios al consumidor nacional, nivel general, mes por mes (base diciembre de 2016 = 100).
