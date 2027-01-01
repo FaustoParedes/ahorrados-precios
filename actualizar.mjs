@@ -58,10 +58,11 @@ export function hayCierreNuevo(huellaAntes, huella) {
 }
 export const huellaDe = (consulta) => Object.fromEntries(Object.values(consulta).flat().filter(sirve).map((f) => [f.symbol, `${f.c} ${f.v}`]))
 
-// El mercado cierra a las 17. Antes no hay cierre, y después de la medianoche se anotaría en otro día.
+// El mercado cierra a las 17 y abre a las 10:30. GitHub puede arrancar horas tarde, así que de madrugada vale para el día anterior.
 export function diaDeCierre(ahora) {
-  const [fecha, hora] = ahora.toLocaleString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }).split(' ')
-  return hora >= '17:30' && ![0, 6].includes(new Date(`${fecha}T12:00Z`).getUTCDay()) ? fecha : ''
+  const local = (d) => d.toLocaleString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }).split(' ')
+  const hora = local(ahora)[1], [fecha] = local(new Date(ahora - (hora < '10:00' ? DIA : 0)))
+  return (hora >= '17:30' || hora < '10:00') && ![0, 6].includes(new Date(`${fecha}T12:00Z`).getUTCDay()) ? fecha : ''
 }
 
 async function consultar(panel) {

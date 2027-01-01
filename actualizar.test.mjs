@@ -53,7 +53,11 @@ test('un feriado no repite el cierre anterior', () => {
 test('solo cuenta como cierre un día hábil después de las 17:30 de Argentina', () => {
   assert.equal(diaDeCierre(new Date('2026-12-30T21:30Z')), '2026-12-30')
   assert.equal(diaDeCierre(new Date('2026-12-31T02:59Z')), '2026-12-30')
-  assert.equal(diaDeCierre(new Date('2026-12-31T03:10Z')), '')
+  assert.equal(diaDeCierre(new Date('2026-12-31T03:10Z')), '2026-12-30', 'de madrugada, el del día anterior')
+  assert.equal(diaDeCierre(new Date('2026-12-31T12:59Z')), '2026-12-30')
+  assert.equal(diaDeCierre(new Date('2026-12-31T13:00Z')), '')
+  assert.equal(diaDeCierre(new Date('2027-01-02T05:00Z')), '2027-01-01', 'la madrugada del sábado vale para el viernes')
+  assert.equal(diaDeCierre(new Date('2027-01-04T05:00Z')), '')
   assert.equal(diaDeCierre(new Date('2026-12-30T20:00Z')), '')
   assert.equal(diaDeCierre(new Date('2027-01-02T21:30Z')), '')
 })

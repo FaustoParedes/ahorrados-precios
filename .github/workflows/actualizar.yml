@@ -1,6 +1,8 @@
 name: Actualizar precios
 on:
-  schedule: # de lunes a viernes, a las 18:23, 19:37, 20:47 y 22:11 de Argentina. GitHub a veces se saltea o atrasa alguna; si los precios ya están, las demás no cambian nada.
+  schedule: # de lunes a viernes, a las 15:41, 17:37, 18:23, 19:37, 20:47 y 22:11 de Argentina. GitHub suele arrancarlas de 4 a 7 horas tarde: por eso hay algunas desde antes del cierre. Si los precios ya están, las demás no cambian nada.
+    - cron: '41 18 * * 1-5'
+    - cron: '37 20 * * 1-5'
     - cron: '23 21 * * 1-5'
     - cron: '37 22 * * 1-5'
     - cron: '47 23 * * 1-5'
